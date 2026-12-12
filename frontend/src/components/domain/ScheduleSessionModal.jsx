@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
 import Modal from '../common/Modal';
 import { useToast } from '../../context/ToastContext';
-import { useWallet } from '../../context/WalletContext';
 import * as sessionApi from '../../api/sessionApi';
 import { LEARNING_MODE, LEARNING_MODE_LABELS } from '../../utils/constants';
-import { Calendar, Clock, MapPin, Link as LinkIcon, Coins } from 'lucide-react';
+import { Calendar, Clock, MapPin, Link as LinkIcon } from 'lucide-react';
 
 export function ScheduleSessionModal({ isOpen, onClose, swap, onSuccess }) {
   const toast = useToast();
-  const { refreshBalance } = useWallet();
 
   const [scheduledDate, setScheduledDate] = useState(() => {
     const d = new Date();
@@ -40,8 +38,7 @@ export function ScheduleSessionModal({ isOpen, onClose, swap, onSuccess }) {
       };
 
       await sessionApi.scheduleSession(payload);
-      await refreshBalance();
-      toast.success('Tutoring session booked! 1 Credit held in escrow.');
+      toast.success('Session scheduled successfully!');
       onClose();
       if (onSuccess) onSuccess();
     } catch (err) {
@@ -59,24 +56,14 @@ export function ScheduleSessionModal({ isOpen, onClose, swap, onSuccess }) {
       maxWidth="max-w-md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 text-xs text-indigo-900">
-          <div className="flex items-center gap-1.5 font-bold">
-            <Coins className="h-4 w-4 text-amber-500" />
-            <span>Escrow Protection</span>
-          </div>
-          <p className="mt-0.5 text-slate-600">
-            Scheduling locks 1 Skill Credit in secure escrow until the session is completed via mutual verification code.
-          </p>
-        </div>
-
         {/* Date */}
         <div>
-          <label className="label">
-            Session Date <span className="text-red-500">*</span>
+          <label className="label text-[#274245]">
+            Session Date <span className="text-[#274245]">*</span>
           </label>
           <div className="relative">
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-              <Calendar className="h-4 w-4 text-slate-400" />
+              <Calendar className="h-4 w-4 text-[#274245]/60" />
             </div>
             <input
               type="date"
@@ -92,12 +79,12 @@ export function ScheduleSessionModal({ isOpen, onClose, swap, onSuccess }) {
         {/* Start & End Time */}
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label">
-              Start Time <span className="text-red-500">*</span>
+            <label className="label text-[#274245]">
+              Start Time <span className="text-[#274245]">*</span>
             </label>
             <div className="relative">
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                <Clock className="h-4 w-4 text-slate-400" />
+                <Clock className="h-4 w-4 text-[#274245]/60" />
               </div>
               <input
                 type="time"
@@ -109,10 +96,10 @@ export function ScheduleSessionModal({ isOpen, onClose, swap, onSuccess }) {
             </div>
           </div>
           <div>
-            <label className="label">End Time</label>
+            <label className="label text-[#274245]">End Time</label>
             <div className="relative">
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                <Clock className="h-4 w-4 text-slate-400" />
+                <Clock className="h-4 w-4 text-[#274245]/60" />
               </div>
               <input
                 type="time"
@@ -126,7 +113,7 @@ export function ScheduleSessionModal({ isOpen, onClose, swap, onSuccess }) {
 
         {/* Mode */}
         <div>
-          <label className="label">Delivery Mode</label>
+          <label className="label text-[#274245]">Session Mode</label>
           <select
             value={mode}
             onChange={(e) => setMode(e.target.value)}
@@ -142,22 +129,22 @@ export function ScheduleSessionModal({ isOpen, onClose, swap, onSuccess }) {
 
         {/* Venue or Link */}
         <div>
-          <label className="label">
-            {mode === LEARNING_MODE.IN_PERSON ? 'Campus Venue' : 'Meeting URL or Venue'}
+          <label className="label text-[#274245]">
+            {mode === LEARNING_MODE.IN_PERSON ? 'Meeting Location' : 'Meeting URL or Location'}
           </label>
           <div className="relative">
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
               {mode === LEARNING_MODE.IN_PERSON ? (
-                <MapPin className="h-4 w-4 text-slate-400" />
+                <MapPin className="h-4 w-4 text-[#274245]/60" />
               ) : (
-                <LinkIcon className="h-4 w-4 text-slate-400" />
+                <LinkIcon className="h-4 w-4 text-[#274245]/60" />
               )}
             </div>
             <input
               type="text"
               value={venueOrLink}
               onChange={(e) => setVenueOrLink(e.target.value)}
-              placeholder={mode === LEARNING_MODE.IN_PERSON ? 'e.g. Central Library 2nd Floor' : 'e.g. https://meet.google.com/xyz'}
+              placeholder={mode === LEARNING_MODE.IN_PERSON ? 'e.g. Library Study Room 2' : 'e.g. https://meet.google.com/xyz'}
               className="input pl-9"
               required
             />
@@ -178,7 +165,7 @@ export function ScheduleSessionModal({ isOpen, onClose, swap, onSuccess }) {
             className="btn btn-primary btn-sm"
             disabled={submitting}
           >
-            <span>{submitting ? 'Booking...' : 'Confirm & Book Session'}</span>
+            <span>{submitting ? 'Scheduling...' : 'Confirm & Schedule Session'}</span>
           </button>
         </div>
       </form>

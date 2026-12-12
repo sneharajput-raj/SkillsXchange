@@ -1,10 +1,25 @@
-// Centralized application constants, enums, and reference data.
-// Enum values mirror the Java enums in backend/src/main/java/com/skillswap/entity/.
+// Centralized application constants, enums, and reference data for SkillsXchange (Supabase backend).
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || '/api/v1';
+const API_VERSION_PREFIX = '/api/v1';
 
-export const APP_NAME = import.meta.env.VITE_APP_NAME || 'SkillSwap';
+/**
+ * Resolves the API base path for the SkillsXchange Supabase backend service.
+ * Defaults to same-origin "/api/v1" (backed by Supabase PostgreSQL).
+ */
+export function resolveApiBaseUrl(rawEnvUrl = import.meta.env.VITE_API_BASE_URL) {
+  const raw = typeof rawEnvUrl === 'string' ? rawEnvUrl.trim() : '';
+  if (!raw || /^https?:\/\/(localhost|127\.0\.0\.1):8080(\/|$)/i.test(raw)) {
+    return API_VERSION_PREFIX;
+  }
+  const cleaned = raw.replace(/\/+$/, '');
+  if (cleaned.endsWith('/api/v1')) return cleaned;
+  if (cleaned.endsWith('/api')) return `${cleaned}/v1`;
+  return `${cleaned}${API_VERSION_PREFIX}`;
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
+
+export const APP_NAME = import.meta.env.VITE_APP_NAME || 'SkillsXchange';
 
 // LocalStorage keys (kept consistent with the architecture spec)
 export const STORAGE_KEYS = {
@@ -44,6 +59,7 @@ export const SWAP_STATUS = {
   REJECTED: 'REJECTED',
   CANCELLED: 'CANCELLED',
   EXPIRED: 'EXPIRED',
+  COMPLETED: 'COMPLETED',
 };
 
 export const SESSION_STATUS = {
@@ -56,11 +72,16 @@ export const SESSION_STATUS = {
 
 export const TRANSACTION_TYPE = {
   SIGNUP_BONUS: 'SIGNUP_BONUS',
-  SESSION_EARNING: 'SESSION_EARNING',
-  SESSION_SPEND: 'SESSION_SPEND',
+  SESSION_EARNED: 'SESSION_EARNED',
+  SESSION_SPENT: 'SESSION_SPENT',
   ESCROW_HOLD: 'ESCROW_HOLD',
-  ESCROW_REFUND: 'ESCROW_REFUND',
+  ESCROW_RELEASE: 'ESCROW_RELEASE',
+  REFUND: 'REFUND',
   ADMIN_ADJUSTMENT: 'ADMIN_ADJUSTMENT',
+  // Backwards-compatible aliases
+  SESSION_EARNING: 'SESSION_EARNED',
+  SESSION_SPEND: 'SESSION_SPENT',
+  ESCROW_REFUND: 'ESCROW_RELEASE',
 };
 
 export const REPORT_CATEGORY = {
@@ -114,6 +135,7 @@ export const SWAP_STATUS_LABELS = {
   REJECTED: 'Rejected',
   CANCELLED: 'Cancelled',
   EXPIRED: 'Expired',
+  COMPLETED: 'Completed',
 };
 
 export const SESSION_STATUS_LABELS = {
@@ -126,10 +148,14 @@ export const SESSION_STATUS_LABELS = {
 
 export const TRANSACTION_TYPE_LABELS = {
   SIGNUP_BONUS: 'Signup Bonus',
+  SESSION_EARNED: 'Session Earning',
   SESSION_EARNING: 'Session Earning',
+  SESSION_SPENT: 'Session Spend',
   SESSION_SPEND: 'Session Spend',
   ESCROW_HOLD: 'Escrow Hold',
+  ESCROW_RELEASE: 'Escrow Refund',
   ESCROW_REFUND: 'Escrow Refund',
+  REFUND: 'Escrow Refund',
   ADMIN_ADJUSTMENT: 'Admin Adjustment',
 };
 

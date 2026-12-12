@@ -1,26 +1,17 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Outlet } from 'react-router-dom';
 import Navbar from './Navbar';
-import Sidebar from './Sidebar';
-import Footer from './Footer';
 
 export function AppLayout() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <Navbar onToggleSidebar={() => setSidebarOpen((prev) => !prev)} />
+    <div className="min-h-screen bg-[#DFD6AE] flex flex-col">
+      <Navbar />
 
-      <div className="flex flex-1">
-        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
-        <main className="flex-1 lg:pl-64 flex flex-col justify-between">
-          <div className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8 flex-1">
-            <Outlet />
-          </div>
-          <Footer />
-        </main>
-      </div>
+      <main className="flex-1 min-w-0">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+          <Outlet />
+        </div>
+      </main>
     </div>
   );
 }

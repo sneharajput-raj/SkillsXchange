@@ -9,15 +9,14 @@ import axiosClient from './axiosClient';
  * POST   /swaps/{swapId}/accept    -> SwapRequestDto
  * POST   /swaps/{swapId}/reject    -> SwapRequestDto
  * POST   /swaps/{swapId}/cancel    -> SwapRequestDto
+ * POST   /swaps/{swapId}/complete  -> SwapRequestDto
  */
 
 export function createSwap(payload) {
-  // { receiverId, offeredSkillId, requestedSkillId, proposedMode, message }
   return axiosClient.post('/swaps', payload);
 }
 
 export function getIncomingSwaps(params = {}) {
-  // params: { page, size, sort }
   return axiosClient.get('/swaps/incoming', { params });
 }
 
@@ -37,6 +36,10 @@ export function cancelSwap(swapId) {
   return axiosClient.post(`/swaps/${swapId}/cancel`);
 }
 
+export function completeSwap(swapId) {
+  return axiosClient.post(`/swaps/${swapId}/complete`);
+}
+
 export default {
   createSwap,
   getIncomingSwaps,
@@ -44,4 +47,5 @@ export default {
   acceptSwap,
   rejectSwap,
   cancelSwap,
+  completeSwap,
 };

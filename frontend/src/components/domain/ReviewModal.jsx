@@ -3,7 +3,6 @@ import Modal from '../common/Modal';
 import RatingStars from '../common/RatingStars';
 import { useToast } from '../../context/ToastContext';
 import * as reviewApi from '../../api/reviewApi';
-import { Star } from 'lucide-react';
 
 const BADGE_OPTIONS = [
   'Patient Mentor',
@@ -63,7 +62,7 @@ export function ReviewModal({ isOpen, onClose, session, onSuccess }) {
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Rating Stars Input */}
         <div className="text-center py-2">
-          <label className="label mb-2">Rate your peer mentor experience</label>
+          <label className="label mb-2 text-[#274245]">Rate your peer mentor experience</label>
           <div className="flex justify-center">
             <RatingStars
               rating={rating}
@@ -72,14 +71,14 @@ export function ReviewModal({ isOpen, onClose, session, onSuccess }) {
               onChange={(val) => setRating(val)}
             />
           </div>
-          <p className="mt-1 text-xs font-semibold text-amber-600">
+          <p className="mt-1 text-xs font-semibold text-[#274245]">
             {rating === 5 ? 'Exceptional!' : rating === 4 ? 'Very Good' : rating === 3 ? 'Good' : 'Needs Improvement'}
           </p>
         </div>
 
         {/* Written Feedback */}
         <div>
-          <label className="label">Written Feedback</label>
+          <label className="label text-[#274245]">Written Feedback</label>
           <textarea
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
@@ -92,7 +91,7 @@ export function ReviewModal({ isOpen, onClose, session, onSuccess }) {
 
         {/* Endorsement Badges */}
         <div>
-          <label className="label">Endorsement Badges</label>
+          <label className="label text-[#274245]">Endorsement Badges</label>
           <div className="flex flex-wrap gap-1.5 mt-1">
             {BADGE_OPTIONS.map((badge) => {
               const isSelected = selectedBadges.includes(badge);
@@ -101,10 +100,10 @@ export function ReviewModal({ isOpen, onClose, session, onSuccess }) {
                   key={badge}
                   type="button"
                   onClick={() => toggleBadge(badge)}
-                  className={`rounded-full px-2.5 py-1 text-xs font-medium border transition-colors ${
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium border transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-indigo-600 text-white border-indigo-600'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      ? 'bg-[#274245] text-[#DFD6AE] border-[#274245]'
+                      : 'bg-[#EDE7CB] text-[#274245] border-[#C8BD90] hover:bg-[#DFD6AE]'
                   }`}
                 >
                   {badge}

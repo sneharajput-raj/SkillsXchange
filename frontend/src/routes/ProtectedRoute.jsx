@@ -10,7 +10,7 @@ export function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-50">
+      <div className="flex h-screen items-center justify-center bg-[#DFD6AE]">
         <LoadingSpinner size="lg" message="Authenticating session..." />
       </div>
     );

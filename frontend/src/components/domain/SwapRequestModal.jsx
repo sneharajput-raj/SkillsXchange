@@ -1,20 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import Modal from '../common/Modal';
 import { useToast } from '../../context/ToastContext';
-import { useWallet } from '../../context/WalletContext';
 import * as swapApi from '../../api/swapApi';
 import * as profileApi from '../../api/profileApi';
 import { LEARNING_MODE, LEARNING_MODE_LABELS } from '../../utils/constants';
-import { ArrowLeftRight, Coins, AlertCircle } from 'lucide-react';
+import { ArrowLeftRight } from 'lucide-react';
 
 export function SwapRequestModal({ isOpen, onClose, targetStudent, onSuccess }) {
   const toast = useToast();
-  const { availableCredits } = useWallet();
 
   const [myTeachSkills, setMyTeachSkills] = useState([]);
   const [targetTeachSkills, setTargetTeachSkills] = useState([]);
   const [requestedSkillId, setRequestedSkillId] = useState('');
-  const [offeredSkillId, setOfferedSkillId] = useState(''); // empty string means credit-backed
+  const [offeredSkillId, setOfferedSkillId] = useState('');
   const [proposedMode, setProposedMode] = useState(LEARNING_MODE.ONLINE);
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -29,21 +27,23 @@ export function SwapRequestModal({ isOpen, onClose, targetStudent, onSuccess }) 
   async function loadSkills() {
     setLoadingSkills(true);
     try {
-      // 1. Load my profile to see what I can teach
       const myRes = await profileApi.getMyProfile();
-      setMyTeachSkills(myRes?.data?.teachSkills || []);
+      const myTeaches = myRes?.data?.teachSkills || [];
+      setMyTeachSkills(myTeaches);
+      if (myTeaches.length > 0) {
+        setOfferedSkillId(String(myTeaches[0].skillId || myTeaches[0].id));
+      }
 
-      // 2. Load target student profile to see what they can teach
       const targetUserId = targetStudent.userId || targetStudent.id;
       const targetRes = await profileApi.getStudentProfile(targetUserId);
       const theirTeaches = targetRes?.data?.teachSkills || [];
       setTargetTeachSkills(theirTeaches);
 
       if (theirTeaches.length > 0) {
-        setRequestedSkillId(theirTeaches[0].skillId || theirTeaches[0].id);
+        setRequestedSkillId(String(theirTeaches[0].skillId || theirTeaches[0].id));
       }
-    } catch (err) {
-      toast.error('Failed to load student skills for swap proposal');
+    } catch {
+      toast.error('Failed to load skills for swap proposal');
     } finally {
       setLoadingSkills(false);
     }
@@ -56,12 +56,6 @@ export function SwapRequestModal({ isOpen, onClose, targetStudent, onSuccess }) 
       return;
     }
 
-    const isCreditBacked = !offeredSkillId;
-    if (isCreditBacked && (availableCredits == null || availableCredits < 1)) {
-      toast.error('You need at least 1 Skill Credit to propose a credit-backed swap!');
-      return;
-    }
-
     setSubmitting(true);
     try {
       const payload = {
@@ -69,34 +63,32 @@ export function SwapRequestModal({ isOpen, onClose, targetStudent, onSuccess }) 
         requestedSkillId: Number(requestedSkillId),
         offeredSkillId: offeredSkillId ? Number(offeredSkillId) : null,
         proposedMode,
-        message: message.trim() || 'Hi! Would love to swap knowledge and learn with you.',
+        message: message.trim() || 'Hi! Would love to exchange skills and learn together.',
       };
 
       await swapApi.createSwap(payload);
-      toast.success('Swap proposal sent successfully!');
+      toast.success('Skill swap request sent!');
       onClose();
       if (onSuccess) onSuccess();
     } catch (err) {
-      toast.error(err.message || 'Failed to send swap proposal');
+      toast.error(err.message || 'Failed to send swap request');
     } finally {
       setSubmitting(false);
     }
   }
 
-  const isCreditBacked = !offeredSkillId;
-
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Propose Skill Swap with ${targetStudent?.fullName || targetStudent?.candidateName || 'Peer'}`}
+      title={`Send Swap Request to ${targetStudent?.fullName || targetStudent?.candidateName || 'Peer'}`}
       maxWidth="max-w-md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Requested Skill */}
         <div>
-          <label className="label">
-            Skill you want to learn <span className="text-red-500">*</span>
+          <label className="label text-[#274245]">
+            Skill you want to learn <span className="text-[#274245]">*</span>
           </label>
           <select
             value={requestedSkillId}
@@ -116,10 +108,10 @@ export function SwapRequestModal({ isOpen, onClose, targetStudent, onSuccess }) 
           </select>
         </div>
 
-        {/* Offered Skill or Pure Credit */}
+        {/* Offered Skill */}
         <div>
           <label className="label">
-            Skill you offer in exchange <span className="text-slate-400 font-normal">(optional)</span>
+            Skill you offer to teach in exchange
           </label>
           <select
             value={offeredSkillId}
@@ -127,32 +119,18 @@ export function SwapRequestModal({ isOpen, onClose, targetStudent, onSuccess }) 
             className="input"
             disabled={loadingSkills}
           >
-            <option value="">Pay with 1 Skill Credit (No reciprocal skill)</option>
             {myTeachSkills.map((ts) => (
               <option key={ts.skillId || ts.id} value={ts.skillId || ts.id}>
-                Teach {ts.skillName || ts.name} (Direct Skill Exchange)
+                Teach {ts.skillName || ts.name}
               </option>
             ))}
+            <option value="">Open / Flexible Skill Exchange</option>
           </select>
         </div>
 
-        {/* Credit warning indicator if credit-backed */}
-        {isCreditBacked && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 flex items-start gap-2.5 text-xs text-amber-800">
-            <Coins className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
-            <div>
-              <p className="font-bold">Credit-Backed Swap</p>
-              <p className="mt-0.5">
-                When a session is scheduled, 1 credit will be held in escrow and settled to your peer upon completion.
-                Available balance: <strong>{availableCredits ?? 0} Credits</strong>.
-              </p>
-            </div>
-          </div>
-        )}
-
         {/* Learning Mode */}
         <div>
-          <label className="label">Preferred Learning Mode</label>
+          <label className="label">Preferred Session Mode</label>
           <select
             value={proposedMode}
             onChange={(e) => setProposedMode(e.target.value)}
@@ -168,13 +146,13 @@ export function SwapRequestModal({ isOpen, onClose, targetStudent, onSuccess }) 
 
         {/* Personal Message */}
         <div>
-          <label className="label">Introductory Note</label>
+          <label className="label">Message to Peer</label>
           <textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={3}
             className="input"
-            placeholder="Introduce yourself, mention what topics you'd like to cover..."
+            placeholder="Introduce yourself and mention what topics or schedule works best for you..."
             maxLength={500}
           />
         </div>

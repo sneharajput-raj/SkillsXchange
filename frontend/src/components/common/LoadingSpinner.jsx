@@ -9,9 +9,9 @@ export function LoadingSpinner({ size = 'md', message = null, className = '' }) 
   };
 
   return (
-    <div className={`flex flex-col items-center justify-center p-6 text-slate-600 dark:text-slate-400 ${className}`}>
-      <Loader2 className={`${sizeMap[size] || sizeMap.md} animate-spin text-[#0d9488]`} />
-      {message && <p className="mt-3 text-sm font-medium text-slate-600">{message}</p>}
+    <div className={`flex flex-col items-center justify-center p-6 text-[#274245] ${className}`}>
+      <Loader2 className={`${sizeMap[size] || sizeMap.md} animate-spin text-[#274245]`} />
+      {message && <p className="mt-3 text-sm font-medium text-[#274245]/80">{message}</p>}
     </div>
   );
 }

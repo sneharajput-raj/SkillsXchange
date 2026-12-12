@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import * as adminApi from '../../api/adminApi';
 import { useToast } from '../../context/ToastContext';
 import { formatDate } from '../../utils/formatters';
-import { REPORT_STATUS, REPORT_CATEGORY_LABELS } from '../../utils/constants';
+import { REPORT_CATEGORY_LABELS } from '../../utils/constants';
 import Modal from '../../components/common/Modal';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
-import { ShieldAlert, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 
 export function AdminReportsPage() {
   const toast = useToast();
@@ -31,7 +31,7 @@ export function AdminReportsPage() {
       const params = statusFilter ? { status: statusFilter } : {};
       const res = await adminApi.getReports(params);
       setReports(res?.data?.content || []);
-    } catch (err) {
+    } catch {
       toast.error('Failed to load dispute reports');
     } finally {
       setLoading(false);
@@ -63,8 +63,8 @@ export function AdminReportsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dispute Moderation Queue</h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <h1 className="text-2xl font-bold tracking-tight text-[#274245]">Dispute Moderation Queue</h1>
+          <p className="mt-1 text-xs text-[#274245]/70">
             Review reported peer issues, investigate escrow disputes, and issue resolutions.
           </p>
         </div>
@@ -93,18 +93,18 @@ export function AdminReportsPage() {
       ) : (
         <div className="space-y-4">
           {reports.map((report) => (
-            <div key={report.id} className="card p-5">
+            <div key={report.id} className="rounded-2xl bg-[#F7F4E1] border border-[#C8BD90] p-5 shadow-2xs">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="badge badge-red text-[10px]">
+                    <span className="inline-flex items-center rounded-full bg-[#274245] px-2.5 py-0.5 text-[10px] font-bold text-[#DFD6AE]">
                       {REPORT_CATEGORY_LABELS[report.category] || report.category}
                     </span>
-                    <span className="text-xs text-slate-400">Report #{report.id}</span>
-                    <span className="text-xs text-slate-400">&bull; {formatDate(report.createdAt)}</span>
+                    <span className="text-xs text-[#274245]/60">Report #{report.id}</span>
+                    <span className="text-xs text-[#274245]/60">&bull; {formatDate(report.createdAt)}</span>
                   </div>
 
-                  <div className="mt-2 text-xs text-slate-700">
+                  <div className="mt-2 text-xs text-[#274245]">
                     <p>
                       <strong>Reporter:</strong> {report.reporter?.fullName} ({report.reporter?.email})
                     </p>
@@ -112,18 +112,18 @@ export function AdminReportsPage() {
                       <strong>Reported User:</strong> {report.reportedUser?.fullName} ({report.reportedUser?.email})
                     </p>
                     {report.relatedSessionId && (
-                      <p className="mt-0.5 text-indigo-600 font-semibold">
+                      <p className="mt-0.5 text-[#274245] font-semibold underline">
                         Related Session #{report.relatedSessionId}
                       </p>
                     )}
                   </div>
 
-                  <div className="mt-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100 text-slate-800 leading-relaxed max-w-2xl">
+                  <div className="mt-3 text-xs bg-[#EDE7CB]/60 p-3 rounded-xl border border-[#C8BD90]/50 text-[#274245] leading-relaxed max-w-2xl">
                     &ldquo;{report.description}&rdquo;
                   </div>
 
                   {report.adminNotes && (
-                    <p className="mt-2 text-xs text-purple-700 italic">
+                    <p className="mt-2 text-xs text-[#274245] italic">
                       Admin Notes: {report.adminNotes}
                     </p>
                   )}
@@ -158,20 +158,20 @@ export function AdminReportsPage() {
         >
           <form onSubmit={handleResolveSubmit} className="space-y-4">
             <div>
-              <label className="label">Resolution Action</label>
+              <label className="label text-[#274245]">Resolution Action</label>
               <select
                 value={resolutionAction}
                 onChange={(e) => setResolutionAction(e.target.value)}
                 className="input"
               >
-                <option value="REFUND_LEARNER">Refund Escrow to Learner & Cancel Session</option>
+                <option value="REFUND_LEARNER">Refund Escrow to Learner &amp; Cancel Session</option>
                 <option value="PAY_TEACHER">Release Escrow Credit to Mentor</option>
                 <option value="DISMISS">Dismiss Dispute (No Credit Action)</option>
               </select>
             </div>
 
             <div>
-              <label className="label">Admin Notes / Decision Reason</label>
+              <label className="label text-[#274245]">Admin Notes / Decision Reason</label>
               <textarea
                 value={adminNotes}
                 onChange={(e) => setAdminNotes(e.target.value)}

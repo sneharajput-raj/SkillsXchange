@@ -6,7 +6,7 @@ import MatchCard from '../../components/domain/MatchCard';
 import SwapRequestModal from '../../components/domain/SwapRequestModal';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
-import { Sparkles, SlidersHorizontal, BookOpen, ArrowRight } from 'lucide-react';
+import { Sparkles, SlidersHorizontal, BookOpen } from 'lucide-react';
 import { ROUTES } from '../../utils/constants';
 
 export function MatchesPage() {
@@ -30,7 +30,7 @@ export function MatchesPage() {
     try {
       const res = await matchApi.getMatches();
       setMatches(res?.data || []);
-    } catch (err) {
+    } catch {
       toast.error('Failed to calculate compatibility matches');
     } finally {
       setLoading(false);
@@ -44,21 +44,21 @@ export function MatchesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 mb-1">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EDE7CB] border border-[#C8BD90] px-2.5 py-1 text-xs font-bold text-[#274245] mb-1">
             <Sparkles className="h-3.5 w-3.5" />
             <span>Deterministic 100-Point Algorithm</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-[#274245]">
             Intelligent Skill Matches
           </h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#274245]/70">
             Peers whose teaching skills match your learning goals, and vice versa.
           </p>
         </div>
 
         {/* Filter by score */}
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 text-slate-400" />
+          <SlidersHorizontal className="h-4 w-4 text-[#274245]/60" />
           <select
             value={minScore}
             onChange={(e) => setMinScore(Number(e.target.value))}

@@ -28,10 +28,10 @@ export function RatingStars({ rating = 0, max = 5, size = 'sm', interactive = fa
         <Star
           className={`${sizeClasses} ${
             isFilled
-              ? 'fill-amber-400 text-amber-400'
+              ? 'fill-[#274245] text-[#274245]'
               : isHalf
-              ? 'fill-amber-200 text-amber-400'
-              : 'text-slate-300'
+              ? 'fill-[#C8BD90] text-[#274245]'
+              : 'text-[#C8BD90]'
           }`}
         />
       </button>

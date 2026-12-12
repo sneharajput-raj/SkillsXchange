@@ -10,8 +10,13 @@ import {
   PRIORITY,
   PRIORITY_LABELS,
 } from '../../utils/constants';
-import { BookOpen, Sparkles, Plus, Trash2, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, Pencil } from 'lucide-react';
 
+/**
+ * MySkillsPage: Allows a user to Add, Edit, and Remove:
+ * - Skills they can teach (proficiency level, months experience, notes)
+ * - Skills they want to learn (target proficiency, priority, learning goal notes)
+ */
 export function MySkillsPage() {
   const toast = useToast();
 
@@ -19,16 +24,18 @@ export function MySkillsPage() {
   const [profile, setProfile] = useState(null);
   const [masterSkills, setMasterSkills] = useState([]);
 
-  // Add Teach Skill Modal State
+  // Add / Edit Teach Skill Modal State
   const [teachModalOpen, setTeachModalOpen] = useState(false);
+  const [editingTeachSkill, setEditingTeachSkill] = useState(null);
   const [teachSkillId, setTeachSkillId] = useState('');
   const [proficiencyLevel, setProficiencyLevel] = useState(PROFICIENCY_LEVEL.INTERMEDIATE);
   const [experienceMonths, setExperienceMonths] = useState(6);
   const [proofDescription, setProofDescription] = useState('');
   const [submittingTeach, setSubmittingTeach] = useState(false);
 
-  // Add Learn Skill Modal State
+  // Add / Edit Learn Skill Modal State
   const [learnModalOpen, setLearnModalOpen] = useState(false);
+  const [editingLearnSkill, setEditingLearnSkill] = useState(null);
   const [learnSkillId, setLearnSkillId] = useState('');
   const [targetProficiencyLevel, setTargetProficiencyLevel] = useState(PROFICIENCY_LEVEL.ADVANCED);
   const [priority, setPriority] = useState(PRIORITY.HIGH);
@@ -49,36 +56,62 @@ export function MySkillsPage() {
       setProfile(profRes?.data);
       const allSkills = skillsRes?.data || [];
       setMasterSkills(allSkills);
-      if (allSkills.length > 0) {
+      if (allSkills.length > 0 && !teachSkillId) {
         setTeachSkillId(allSkills[0].id);
         setLearnSkillId(allSkills[0].id);
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to load skills inventory');
     } finally {
       setLoading(false);
     }
   }
 
-  // Add Teach Skill
-  async function handleAddTeach(e) {
+  function openAddTeachModal() {
+    setEditingTeachSkill(null);
+    if (masterSkills.length > 0) setTeachSkillId(masterSkills[0].id);
+    setProficiencyLevel(PROFICIENCY_LEVEL.INTERMEDIATE);
+    setExperienceMonths(6);
+    setProofDescription('');
+    setTeachModalOpen(true);
+  }
+
+  function openEditTeachModal(ts) {
+    setEditingTeachSkill(ts);
+    setTeachSkillId(ts.skillId || ts.id);
+    setProficiencyLevel(ts.proficiencyLevel || PROFICIENCY_LEVEL.INTERMEDIATE);
+    setExperienceMonths(ts.experienceMonths ?? 6);
+    setProofDescription(ts.proofDescription || '');
+    setTeachModalOpen(true);
+  }
+
+  // Save (Add or Edit) Teach Skill
+  async function handleSaveTeach(e) {
     e.preventDefault();
     if (!teachSkillId) return;
 
     setSubmittingTeach(true);
     try {
-      await profileApi.addTeachSkill({
+      const payload = {
         skillId: Number(teachSkillId),
         proficiencyLevel,
         experienceMonths: Number(experienceMonths),
         proofDescription: proofDescription.trim(),
-      });
-      toast.success('Skill added to your teaching repertoire!');
+      };
+
+      if (editingTeachSkill) {
+        await profileApi.updateTeachSkill(editingTeachSkill.skillId || editingTeachSkill.id, payload);
+        toast.success('Teaching skill updated!');
+      } else {
+        await profileApi.addTeachSkill(payload);
+        toast.success('Skill added to your teaching repertoire!');
+      }
       setTeachModalOpen(false);
+      setEditingTeachSkill(null);
       setProofDescription('');
       loadData();
     } catch (err) {
-      toast.error(err.message || 'Failed to add taught skill');
+      toast.error(err.message || 'Failed to save taught skill');
     } finally {
       setSubmittingTeach(false);
     }
@@ -86,35 +119,60 @@ export function MySkillsPage() {
 
   // Delete Teach Skill
   async function handleDeleteTeach(skillId) {
-    if (!window.confirm('Are you sure you want to remove this skill from what you teach?')) return;
     try {
       await profileApi.deleteTeachSkill(skillId);
-      toast.info('Taught skill removed');
+      toast.info('Teaching skill removed');
       loadData();
     } catch (err) {
       toast.error(err.message || 'Failed to remove skill');
     }
   }
 
-  // Add Learn Skill
-  async function handleAddLearn(e) {
+  function openAddLearnModal() {
+    setEditingLearnSkill(null);
+    if (masterSkills.length > 0) setLearnSkillId(masterSkills[0].id);
+    setTargetProficiencyLevel(PROFICIENCY_LEVEL.ADVANCED);
+    setPriority(PRIORITY.HIGH);
+    setLearningGoalNotes('');
+    setLearnModalOpen(true);
+  }
+
+  function openEditLearnModal(ls) {
+    setEditingLearnSkill(ls);
+    setLearnSkillId(ls.skillId || ls.id);
+    setTargetProficiencyLevel(ls.targetProficiencyLevel || PROFICIENCY_LEVEL.ADVANCED);
+    setPriority(ls.priority || PRIORITY.HIGH);
+    setLearningGoalNotes(ls.learningGoalNotes || '');
+    setLearnModalOpen(true);
+  }
+
+  // Save (Add or Edit) Learn Skill
+  async function handleSaveLearn(e) {
     e.preventDefault();
     if (!learnSkillId) return;
 
     setSubmittingLearn(true);
     try {
-      await profileApi.addLearnSkill({
+      const payload = {
         skillId: Number(learnSkillId),
         targetProficiencyLevel,
         priority,
         learningGoalNotes: learningGoalNotes.trim(),
-      });
-      toast.success('Skill added to your learning goals!');
+      };
+
+      if (editingLearnSkill) {
+        await profileApi.updateLearnSkill(editingLearnSkill.skillId || editingLearnSkill.id, payload);
+        toast.success('Learning goal updated!');
+      } else {
+        await profileApi.addLearnSkill(payload);
+        toast.success('Skill added to your learning goals!');
+      }
       setLearnModalOpen(false);
+      setEditingLearnSkill(null);
       setLearningGoalNotes('');
       loadData();
     } catch (err) {
-      toast.error(err.message || 'Failed to add learning goal');
+      toast.error(err.message || 'Failed to save learning goal');
     } finally {
       setSubmittingLearn(false);
     }
@@ -122,7 +180,6 @@ export function MySkillsPage() {
 
   // Delete Learn Skill
   async function handleDeleteLearn(skillId) {
-    if (!window.confirm('Are you sure you want to remove this skill from your learning goals?')) return;
     try {
       await profileApi.deleteLearnSkill(skillId);
       toast.info('Learning goal removed');
@@ -133,7 +190,7 @@ export function MySkillsPage() {
   }
 
   if (loading) {
-    return <LoadingSpinner size="lg" message="Loading your skills..." className="min-h-[50vh]" />;
+    return <LoadingSpinner size="lg" message="Loading skills inventory..." className="min-h-[50vh]" />;
   }
 
   const teachCount = profile?.teachSkills?.length || 0;
@@ -143,9 +200,9 @@ export function MySkillsPage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">My Skills Inventory</h1>
-        <p className="mt-1 text-xs text-slate-500">
-          Configure what you are ready to teach peers and what topics you are eager to master.
+        <h1 className="text-2xl font-bold tracking-tight text-[#274245]">My Skills Inventory</h1>
+        <p className="mt-1 text-xs text-[#274245]/70">
+          Add, edit, or remove skills you can teach and skills you want to learn from peers.
         </p>
       </div>
 
@@ -153,21 +210,16 @@ export function MySkillsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Teach Column */}
         <div className="space-y-4">
-          <div className="card p-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                  <BookOpen className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Skills I Can Teach</h3>
-                  <p className="text-[11px] text-slate-500">{teachCount}/10 max skills</p>
-                </div>
+          <div className="rounded-2xl bg-[#F7F4E1] border border-[#C8BD90] p-6 shadow-2xs">
+            <div className="flex items-center justify-between border-b border-[#C8BD90]/50 pb-4">
+              <div>
+                <h3 className="text-base font-bold text-[#274245]">Skills I Can Teach</h3>
+                <p className="text-[11px] text-[#274245]/60">{teachCount}/10 max skills</p>
               </div>
 
               <button
                 type="button"
-                onClick={() => setTeachModalOpen(true)}
+                onClick={openAddTeachModal}
                 disabled={teachCount >= 10}
                 className="btn btn-primary btn-sm"
               >
@@ -177,40 +229,53 @@ export function MySkillsPage() {
             </div>
 
             {teachCount === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-400">
-                You haven't added any skills to teach yet. Add at least 1 skill to unlock peer matches!
+              <div className="py-8 text-center text-xs text-[#274245]/60">
+                You haven&apos;t added any skills to teach yet. Click &ldquo;Add Skill&rdquo; to get started!
               </div>
             ) : (
               <div className="mt-4 space-y-3">
                 {profile.teachSkills.map((ts) => (
-                  <div key={ts.id} className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 flex items-start justify-between gap-3">
+                  <div
+                    key={ts.id || ts.skillId}
+                    className="rounded-xl border border-[#C8BD90]/50 bg-[#EDE7CB]/60 p-4 flex items-start justify-between gap-3"
+                  >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-800 text-sm">{ts.skillName}</span>
-                        <span className="badge badge-green text-[10px]">
+                        <span className="font-bold text-[#274245] text-sm">{ts.skillName}</span>
+                        <span className="inline-flex items-center rounded-full bg-[#274245] px-2.5 py-0.5 text-[10px] font-bold text-[#DFD6AE]">
                           {PROFICIENCY_LABELS[ts.proficiencyLevel] || ts.proficiencyLevel}
                         </span>
                       </div>
                       {ts.experienceMonths > 0 && (
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-[#274245]/70">
                           {ts.experienceMonths} months experience
                         </p>
                       )}
                       {ts.proofDescription && (
-                        <p className="mt-1.5 text-xs text-slate-600 italic bg-white p-2 rounded-lg border border-slate-100">
+                        <p className="mt-1.5 text-xs text-[#274245]/85 italic bg-[#F7F4E1] p-2 rounded-lg border border-[#C8BD90]/50">
                           &ldquo;{ts.proofDescription}&rdquo;
                         </p>
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteTeach(ts.skillId || ts.id)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
-                      title="Remove taught skill"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditTeachModal(ts)}
+                        className="rounded-lg p-1.5 text-[#274245]/70 hover:bg-[#EDE7CB] hover:text-[#274245] transition-colors cursor-pointer"
+                        title="Edit taught skill"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTeach(ts.skillId || ts.id)}
+                        className="rounded-lg p-1.5 text-[#274245]/70 hover:bg-[#EDE7CB] hover:text-[#274245] transition-colors cursor-pointer"
+                        title="Remove taught skill"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -220,21 +285,16 @@ export function MySkillsPage() {
 
         {/* Learn Column */}
         <div className="space-y-4">
-          <div className="card p-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
-                  <Sparkles className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Skills I Want to Learn</h3>
-                  <p className="text-[11px] text-slate-500">{learnCount}/10 max goals</p>
-                </div>
+          <div className="rounded-2xl bg-[#F7F4E1] border border-[#C8BD90] p-6 shadow-2xs">
+            <div className="flex items-center justify-between border-b border-[#C8BD90]/50 pb-4">
+              <div>
+                <h3 className="text-base font-bold text-[#274245]">Skills I Want to Learn</h3>
+                <p className="text-[11px] text-[#274245]/60">{learnCount}/10 max goals</p>
               </div>
 
               <button
                 type="button"
-                onClick={() => setLearnModalOpen(true)}
+                onClick={openAddLearnModal}
                 disabled={learnCount >= 10}
                 className="btn btn-secondary btn-sm"
               >
@@ -244,35 +304,48 @@ export function MySkillsPage() {
             </div>
 
             {learnCount === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-400">
-                You haven't set any learning goals. Add what you want to learn to get matched!
+              <div className="py-8 text-center text-xs text-[#274245]/60">
+                You haven&apos;t set any learning goals. Click &ldquo;Add Goal&rdquo; to add what you want to learn!
               </div>
             ) : (
               <div className="mt-4 space-y-3">
                 {profile.learnSkills.map((ls) => (
-                  <div key={ls.id} className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 flex items-start justify-between gap-3">
+                  <div
+                    key={ls.id || ls.skillId}
+                    className="rounded-xl border border-[#C8BD90]/50 bg-[#EDE7CB]/60 p-4 flex items-start justify-between gap-3"
+                  >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-800 text-sm">{ls.skillName}</span>
-                        <span className="badge badge-indigo text-[10px]">
+                        <span className="font-bold text-[#274245] text-sm">{ls.skillName}</span>
+                        <span className="inline-flex items-center rounded-full bg-[#EDE7CB] border border-[#C8BD90] px-2.5 py-0.5 text-[10px] font-bold text-[#274245]">
                           {PRIORITY_LABELS[ls.priority] || ls.priority} Priority
                         </span>
                       </div>
                       {ls.learningGoalNotes && (
-                        <p className="mt-1.5 text-xs text-slate-600 italic bg-white p-2 rounded-lg border border-slate-100">
+                        <p className="mt-1.5 text-xs text-[#274245]/85 italic bg-[#F7F4E1] p-2 rounded-lg border border-[#C8BD90]/50">
                           &ldquo;{ls.learningGoalNotes}&rdquo;
                         </p>
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteLearn(ls.skillId || ls.id)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
-                      title="Remove learning goal"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditLearnModal(ls)}
+                        className="rounded-lg p-1.5 text-[#274245]/70 hover:bg-[#EDE7CB] hover:text-[#274245] transition-colors cursor-pointer"
+                        title="Edit learning goal"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteLearn(ls.skillId || ls.id)}
+                        className="rounded-lg p-1.5 text-[#274245]/70 hover:bg-[#EDE7CB] hover:text-[#274245] transition-colors cursor-pointer"
+                        title="Remove learning goal"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -281,21 +354,22 @@ export function MySkillsPage() {
         </div>
       </div>
 
-      {/* Modal: Add Teach Skill */}
+      {/* Modal: Add / Edit Teach Skill */}
       <Modal
         isOpen={teachModalOpen}
         onClose={() => setTeachModalOpen(false)}
-        title="Add Skill You Can Teach"
+        title={editingTeachSkill ? `Edit Teaching Skill: ${editingTeachSkill.skillName}` : 'Add Skill You Can Teach'}
         maxWidth="max-w-md"
       >
-        <form onSubmit={handleAddTeach} className="space-y-4">
+        <form onSubmit={handleSaveTeach} className="space-y-4">
           <div>
-            <label className="label">Select Master Skill</label>
+            <label className="label text-[#274245]">Select Master Skill</label>
             <select
               value={teachSkillId}
               onChange={(e) => setTeachSkillId(e.target.value)}
               className="input"
               required
+              disabled={Boolean(editingTeachSkill)}
             >
               {masterSkills.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -306,7 +380,7 @@ export function MySkillsPage() {
           </div>
 
           <div>
-            <label className="label">Your Proficiency Level</label>
+            <label className="label text-[#274245]">Your Proficiency Level</label>
             <select
               value={proficiencyLevel}
               onChange={(e) => setProficiencyLevel(e.target.value)}
@@ -321,7 +395,7 @@ export function MySkillsPage() {
           </div>
 
           <div>
-            <label className="label">Months of Practical Experience</label>
+            <label className="label text-[#274245]">Months of Practical Experience</label>
             <input
               type="number"
               value={experienceMonths}
@@ -334,11 +408,11 @@ export function MySkillsPage() {
           </div>
 
           <div>
-            <label className="label">Evidence / Proof of Skill</label>
+            <label className="label text-[#274245]">Experience Notes / Description</label>
             <textarea
               value={proofDescription}
               onChange={(e) => setProofDescription(e.target.value)}
-              placeholder="e.g. Built 3 full-stack React projects, certified in Spring Boot, course grade A+"
+              placeholder="e.g. Built 3 full-stack projects, certified in Spring Boot..."
               className="input"
               rows={3}
               maxLength={500}
@@ -359,27 +433,28 @@ export function MySkillsPage() {
               className="btn btn-primary btn-sm"
               disabled={submittingTeach}
             >
-              <span>{submittingTeach ? 'Saving...' : 'Add to Teach Repertoire'}</span>
+              <span>{submittingTeach ? 'Saving...' : editingTeachSkill ? 'Save Changes' : 'Add to Teach Repertoire'}</span>
             </button>
           </div>
         </form>
       </Modal>
 
-      {/* Modal: Add Learn Skill */}
+      {/* Modal: Add / Edit Learn Skill */}
       <Modal
         isOpen={learnModalOpen}
         onClose={() => setLearnModalOpen(false)}
-        title="Add Learning Goal"
+        title={editingLearnSkill ? `Edit Learning Goal: ${editingLearnSkill.skillName}` : 'Add Learning Goal'}
         maxWidth="max-w-md"
       >
-        <form onSubmit={handleAddLearn} className="space-y-4">
+        <form onSubmit={handleSaveLearn} className="space-y-4">
           <div>
-            <label className="label">Select Master Skill</label>
+            <label className="label text-[#274245]">Select Master Skill</label>
             <select
               value={learnSkillId}
               onChange={(e) => setLearnSkillId(e.target.value)}
               className="input"
               required
+              disabled={Boolean(editingLearnSkill)}
             >
               {masterSkills.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -390,7 +465,7 @@ export function MySkillsPage() {
           </div>
 
           <div>
-            <label className="label">Target Proficiency Level</label>
+            <label className="label text-[#274245]">Target Proficiency Level</label>
             <select
               value={targetProficiencyLevel}
               onChange={(e) => setTargetProficiencyLevel(e.target.value)}
@@ -405,7 +480,7 @@ export function MySkillsPage() {
           </div>
 
           <div>
-            <label className="label">Learning Priority</label>
+            <label className="label text-[#274245]">Learning Priority</label>
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
@@ -420,11 +495,11 @@ export function MySkillsPage() {
           </div>
 
           <div>
-            <label className="label">Learning Goal Notes</label>
+            <label className="label text-[#274245]">Learning Goal Notes</label>
             <textarea
               value={learningGoalNotes}
               onChange={(e) => setLearningGoalNotes(e.target.value)}
-              placeholder="e.g. Preparing for summer internship technical interview, need DSA guidance..."
+              placeholder="e.g. Preparing for technical interview, want hands-on project guidance..."
               className="input"
               rows={3}
               maxLength={500}
@@ -445,7 +520,7 @@ export function MySkillsPage() {
               className="btn btn-primary btn-sm"
               disabled={submittingLearn}
             >
-              <span>{submittingLearn ? 'Saving...' : 'Add Learning Goal'}</span>
+              <span>{submittingLearn ? 'Saving...' : editingLearnSkill ? 'Save Changes' : 'Add Learning Goal'}</span>
             </button>
           </div>
         </form>

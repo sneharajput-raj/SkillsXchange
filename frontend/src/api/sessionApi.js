@@ -5,12 +5,11 @@ import axiosClient from './axiosClient';
  *
  * POST   /sessions                         -> ScheduleSessionRequest -> SessionSummaryDto
  * GET    /sessions                         -> Page<SessionSummaryDto>
- * POST   /sessions/{sessionId}/complete    -> CompleteSessionRequest -> SessionSummaryDto
+ * POST   /sessions/{sessionId}/complete    -> CompleteSessionRequest (optional) -> SessionSummaryDto
  * POST   /sessions/{sessionId}/cancel      -> SessionSummaryDto
  */
 
 export function scheduleSession(payload) {
-  // { swapRequestId, scheduledDate, startTime, endTime, mode, venueOrLink }
   return axiosClient.post('/sessions', payload);
 }
 
@@ -18,8 +17,11 @@ export function getMySessions(params = {}) {
   return axiosClient.get('/sessions', { params });
 }
 
-export function completeSession(sessionId, verificationCode) {
-  return axiosClient.post(`/sessions/${sessionId}/complete`, { verificationCode });
+export function completeSession(sessionId, verificationCode = null) {
+  return axiosClient.post(
+    `/sessions/${sessionId}/complete`,
+    verificationCode ? { verificationCode } : {}
+  );
 }
 
 export function cancelSession(sessionId, reason = null) {

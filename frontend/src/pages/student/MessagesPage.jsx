@@ -7,7 +7,7 @@ import { usePolling } from '../../hooks/usePolling';
 import { getInitials, timeAgo } from '../../utils/formatters';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
-import { MessageSquare, Send, User, ChevronLeft } from 'lucide-react';
+import { MessageSquare, Send, ChevronLeft } from 'lucide-react';
 
 export function MessagesPage() {
   const { user } = useAuth();
@@ -82,7 +82,6 @@ export function MessagesPage() {
 
     try {
       const res = await chatApi.getMessages(selectedConvoId, { page: 0, size: 50 });
-      // Backend returns Page<MessageDto> sorted desc by createdAt; reverse for chronological order
       const pageContent = res?.data?.content || [];
       const chronological = [...pageContent].reverse();
       setMessages(chronological);
@@ -106,10 +105,10 @@ export function MessagesPage() {
       if (res?.data) {
         setMessages((prev) => [...prev, res.data]);
       }
-      loadConversations(); // update last message snippet
+      loadConversations();
     } catch (err) {
       toast.error(err.message || 'Failed to send message');
-      setMessageText(textToSend); // restore on error
+      setMessageText(textToSend);
     } finally {
       setSending(false);
     }
@@ -121,32 +120,32 @@ export function MessagesPage() {
     <div className="space-y-4">
       {/* Title */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Direct Messages</h1>
-        <p className="mt-1 text-xs text-slate-500">
+        <h1 className="text-2xl font-bold tracking-tight text-[#274245]">Direct Messages</h1>
+        <p className="mt-1 text-xs text-[#274245]/70">
           Coordinate meeting logistics and discuss topic expectations with your peer partners.
         </p>
       </div>
 
       {/* 2-Pane Chat Card */}
-      <div className="card h-[calc(100vh-14rem)] min-h-[500px] overflow-hidden flex flex-col md:flex-row">
+      <div className="rounded-2xl bg-[#F7F4E1] border border-[#C8BD90] h-[calc(100vh-14rem)] min-h-[500px] overflow-hidden flex flex-col md:flex-row shadow-2xs">
         {/* Left Pane: Conversations List */}
         <div
-          className={`w-full md:w-80 border-r border-slate-200 flex flex-col bg-slate-50/50 ${
+          className={`w-full md:w-80 border-r border-[#C8BD90] flex flex-col bg-[#EDE7CB]/50 ${
             selectedConvoId ? 'hidden md:flex' : 'flex'
           }`}
         >
-          <div className="p-3.5 border-b border-slate-200 bg-white">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+          <div className="p-3.5 border-b border-[#C8BD90] bg-[#EDE7CB]">
+            <h3 className="text-xs font-bold text-[#274245] uppercase tracking-wider">
               Conversations ({conversations.length})
             </h3>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+          <div className="flex-1 overflow-y-auto divide-y divide-[#C8BD90]/40">
             {loadingConvos && conversations.length === 0 ? (
               <LoadingSpinner size="sm" message="Loading chats..." />
             ) : conversations.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">
-                No active conversations yet. Visit Discover to chat with students!
+              <div className="p-6 text-center text-xs text-[#274245]/60">
+                No active conversations yet. Visit Discover to chat with peers!
               </div>
             ) : (
               conversations.map((convo) => {
@@ -159,42 +158,42 @@ export function MessagesPage() {
                       setSelectedConvoId(convo.id);
                       setSearchParams({ conversationId: convo.id });
                     }}
-                    className={`w-full p-3.5 flex items-start gap-3 text-left transition-colors ${
+                    className={`w-full p-3.5 flex items-start gap-3 text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-indigo-50/80 border-l-4 border-indigo-600'
-                        : 'hover:bg-slate-100/70 bg-white'
+                        ? 'bg-[#DFD6AE] border-l-4 border-[#274245]'
+                        : 'hover:bg-[#EDE7CB] bg-[#F7F4E1]'
                     }`}
                   >
                     {convo.partnerAvatarUrl ? (
                       <img
                         src={convo.partnerAvatarUrl}
                         alt={convo.partnerName}
-                        className="h-10 w-10 rounded-full object-cover shrink-0 ring-1 ring-slate-200"
+                        className="h-10 w-10 rounded-full object-cover shrink-0 ring-1 ring-[#C8BD90]"
                       />
                     ) : (
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white shrink-0">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#274245] text-xs font-bold text-[#DFD6AE] shrink-0">
                         {getInitials(convo.partnerName)}
                       </div>
                     )}
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-bold text-slate-900 truncate">
+                        <span className="text-xs font-bold text-[#274245] truncate">
                           {convo.partnerName}
                         </span>
                         {convo.lastMessageTime && (
-                          <span className="text-[10px] text-slate-400 shrink-0">
+                          <span className="text-[10px] text-[#274245]/60 shrink-0">
                             {timeAgo(convo.lastMessageTime)}
                           </span>
                         )}
                       </div>
 
-                      <p className="mt-0.5 text-xs text-slate-500 truncate">
+                      <p className="mt-0.5 text-xs text-[#274245]/70 truncate">
                         {convo.lastMessage || 'No messages yet'}
                       </p>
 
                       {convo.unreadCount > 0 && (
-                        <span className="mt-1 inline-block rounded-full bg-indigo-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                        <span className="mt-1 inline-block rounded-full bg-[#274245] px-1.5 py-0.2 text-[10px] font-bold text-[#DFD6AE]">
                           {convo.unreadCount} new
                         </span>
                       )}
@@ -208,19 +207,19 @@ export function MessagesPage() {
 
         {/* Right Pane: Message Thread */}
         <div
-          className={`flex-1 flex flex-col bg-white ${
+          className={`flex-1 flex flex-col bg-[#F7F4E1] ${
             !selectedConvoId ? 'hidden md:flex' : 'flex'
           }`}
         >
           {activeConversation ? (
             <>
               {/* Thread Header */}
-              <div className="p-3.5 border-b border-slate-200 flex items-center justify-between bg-white z-10">
+              <div className="p-3.5 border-b border-[#C8BD90] flex items-center justify-between bg-[#EDE7CB] z-10">
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setSelectedConvoId(null)}
-                    className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 md:hidden"
+                    className="p-1 rounded-lg text-[#274245] hover:bg-[#DFD6AE] md:hidden cursor-pointer"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
@@ -229,21 +228,21 @@ export function MessagesPage() {
                     <img
                       src={activeConversation.partnerAvatarUrl}
                       alt={activeConversation.partnerName}
-                      className="h-9 w-9 rounded-full object-cover"
+                      className="h-9 w-9 rounded-full object-cover ring-1 ring-[#C8BD90]"
                     />
                   ) : (
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#274245] text-xs font-bold text-[#DFD6AE]">
                       {getInitials(activeConversation.partnerName)}
                     </div>
                   )}
 
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900 leading-tight">
+                    <h3 className="text-sm font-bold text-[#274245] leading-tight">
                       {activeConversation.partnerName}
                     </h3>
                     <Link
                       to={`/students/${activeConversation.partnerId}`}
-                      className="text-[11px] text-indigo-600 hover:underline"
+                      className="text-[11px] text-[#274245] hover:underline font-semibold"
                     >
                       View Student Profile
                     </Link>
@@ -252,11 +251,11 @@ export function MessagesPage() {
               </div>
 
               {/* Messages Scroll Area */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/30">
+              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#EDE7CB]/25">
                 {loadingMessages ? (
                   <LoadingSpinner size="sm" message="Loading thread..." />
                 ) : messages.length === 0 ? (
-                  <div className="py-12 text-center text-xs text-slate-400">
+                  <div className="py-12 text-center text-xs text-[#274245]/60">
                     No messages yet in this exchange. Say hello to {activeConversation.partnerName}!
                   </div>
                 ) : (
@@ -270,13 +269,13 @@ export function MessagesPage() {
                         <div
                           className={`max-w-md rounded-2xl px-4 py-2.5 text-xs leading-relaxed shadow-sm ${
                             isMe
-                              ? 'bg-indigo-600 text-white rounded-br-none'
-                              : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
+                              ? 'bg-[#274245] text-[#DFD6AE] rounded-br-none'
+                              : 'bg-[#F7F4E1] text-[#274245] border border-[#C8BD90] rounded-bl-none'
                           }`}
                         >
                           <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                         </div>
-                        <span className="mt-1 text-[10px] text-slate-400 px-1">
+                        <span className="mt-1 text-[10px] text-[#274245]/60 px-1">
                           {timeAgo(msg.createdAt)}
                         </span>
                       </div>
@@ -289,7 +288,7 @@ export function MessagesPage() {
               {/* Bottom Send Form */}
               <form
                 onSubmit={handleSendMessage}
-                className="p-3 border-t border-slate-200 bg-white flex items-center gap-2"
+                className="p-3 border-t border-[#C8BD90] bg-[#EDE7CB] flex items-center gap-2"
               >
                 <input
                   type="text"

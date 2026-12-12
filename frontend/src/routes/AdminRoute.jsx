@@ -11,7 +11,7 @@ export function AdminRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-50">
+      <div className="flex h-screen items-center justify-center bg-[#DFD6AE]">
         <LoadingSpinner size="lg" message="Verifying administrative rights..." />
       </div>
     );
@@ -24,11 +24,11 @@ export function AdminRoute({ children }) {
   if (!isAdmin) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center p-8 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-100 text-red-600">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#EDE7CB] border border-[#C8BD90] text-[#274245]">
           <ShieldAlert className="h-8 w-8" />
         </div>
-        <h2 className="mt-4 text-xl font-bold text-slate-900">403 — Unauthorized Access</h2>
-        <p className="mt-2 max-w-md text-sm text-slate-500">
+        <h2 className="mt-4 text-xl font-bold text-[#274245]">403 — Unauthorized Access</h2>
+        <p className="mt-2 max-w-md text-sm text-[#274245]/75">
           Administrative credentials are required to view the campus moderation dashboard.
         </p>
       </div>

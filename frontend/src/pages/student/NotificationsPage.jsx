@@ -9,11 +9,6 @@ import {
   Bell,
   CheckCheck,
   ArrowRight,
-  Clock,
-  Sparkles,
-  ArrowLeftRight,
-  Coins,
-  MessageSquare,
 } from 'lucide-react';
 
 export function NotificationsPage() {
@@ -32,7 +27,7 @@ export function NotificationsPage() {
     try {
       const res = await notificationApi.getNotifications({ page: 0, size: 30 });
       setNotifications(res?.data?.content || []);
-    } catch (err) {
+    } catch {
       toast.error('Failed to load notifications');
     } finally {
       setLoading(false);
@@ -44,7 +39,7 @@ export function NotificationsPage() {
       await notificationApi.markAllAsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
       toast.success('All notifications marked as read');
-    } catch (err) {
+    } catch {
       toast.error('Failed to mark all as read');
     }
   }
@@ -73,8 +68,8 @@ export function NotificationsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Notifications</h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <h1 className="text-2xl font-bold tracking-tight text-[#274245]">Notifications</h1>
+          <p className="mt-1 text-xs text-[#274245]/70">
             Real-time activity alerts on swap requests, sessions, and credit settlements.
           </p>
         </div>
@@ -98,43 +93,43 @@ export function NotificationsPage() {
         <EmptyState
           icon={Bell}
           title="No notifications yet"
-          description="When other students send swap proposals or schedule sessions, alerts will appear here."
+          description="When other peers send swap proposals or schedule sessions, alerts will appear here."
         />
       ) : (
-        <div className="card divide-y divide-slate-100 overflow-hidden">
+        <div className="rounded-2xl bg-[#F7F4E1] border border-[#C8BD90] divide-y divide-[#C8BD90]/40 overflow-hidden shadow-2xs">
           {notifications.map((notif) => (
             <div
               key={notif.id}
               onClick={() => handleClickNotification(notif)}
               className={`p-4 flex items-start gap-3.5 cursor-pointer transition-colors ${
-                notif.read ? 'bg-white hover:bg-slate-50' : 'bg-indigo-50/50 hover:bg-indigo-50/80'
+                notif.read ? 'bg-[#F7F4E1] hover:bg-[#EDE7CB]/40' : 'bg-[#EDE7CB]/80 hover:bg-[#EDE7CB]'
               }`}
             >
               <div className="mt-0.5">
                 {!notif.read ? (
-                  <span className="flex h-2.5 w-2.5 rounded-full bg-indigo-600 ring-4 ring-indigo-100" />
+                  <span className="flex h-2.5 w-2.5 rounded-full bg-[#274245] ring-4 ring-[#C8BD90]" />
                 ) : (
-                  <span className="flex h-2 w-2 rounded-full bg-slate-300" />
+                  <span className="flex h-2 w-2 rounded-full bg-[#C8BD90]" />
                 )}
               </div>
 
               <div className="flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className={`text-xs ${notif.read ? 'font-medium text-slate-800' : 'font-bold text-slate-900'}`}>
+                  <h4 className={`text-xs ${notif.read ? 'font-medium text-[#274245]/90' : 'font-bold text-[#274245]'}`}>
                     {notif.title}
                   </h4>
-                  <span className="text-[10px] text-slate-400 whitespace-nowrap">
+                  <span className="text-[10px] text-[#274245]/60 whitespace-nowrap">
                     {timeAgo(notif.createdAt)}
                   </span>
                 </div>
 
-                <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                <p className="mt-1 text-xs text-[#274245]/80 leading-relaxed">
                   {notif.message}
                 </p>
               </div>
 
               {notif.actionUrl && (
-                <ArrowRight className="h-4 w-4 text-slate-400 shrink-0 self-center" />
+                <ArrowRight className="h-4 w-4 text-[#274245]/50 shrink-0 self-center" />
               )}
             </div>
           ))}

@@ -13,17 +13,17 @@ const ICONS = {
 };
 
 const STYLES = {
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  info: 'border-blue-200 bg-blue-50 text-blue-800',
-  warning: 'border-amber-200 bg-amber-50 text-amber-800',
-  error: 'border-red-200 bg-red-50 text-red-800',
+  success: 'border-[#C8BD90] bg-[#F7F4E1] text-[#274245]',
+  info: 'border-[#C8BD90] bg-[#EDE7CB] text-[#274245]',
+  warning: 'border-[#C8BD90] bg-[#EDE7CB] text-[#274245]',
+  error: 'border-[#274245] bg-[#274245] text-[#DFD6AE]',
 };
 
 const ICON_STYLES = {
-  success: 'text-emerald-600',
-  info: 'text-blue-600',
-  warning: 'text-amber-600',
-  error: 'text-red-600',
+  success: 'text-[#274245]',
+  info: 'text-[#274245]',
+  warning: 'text-[#274245]',
+  error: 'text-[#DFD6AE]',
 };
 
 export function ToastProvider({ children }) {
@@ -66,15 +66,15 @@ export function ToastProvider({ children }) {
           return (
             <div
               key={toast.id}
-              className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border px-4 py-3 shadow-lg fade-in ${STYLES[toast.type]}`}
+              className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border px-4 py-3 shadow-lg fade-in ${STYLES[toast.type] || STYLES.info}`}
               role="status"
             >
-              <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${ICON_STYLES[toast.type]}`} />
+              <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${ICON_STYLES[toast.type] || ICON_STYLES.info}`} />
               <p className="flex-1 text-sm font-medium">{toast.message}</p>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
-                className="shrink-0 rounded p-0.5 opacity-70 hover:opacity-100"
+                className="shrink-0 rounded p-0.5 opacity-70 hover:opacity-100 cursor-pointer"
                 aria-label="Dismiss"
               >
                 <X className="h-4 w-4" />
