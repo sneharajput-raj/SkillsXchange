@@ -1679,13 +1679,21 @@ export function createSupabaseApiHandler(options = {}) {
           res.statusCode = 403;
           return res.end(envelope('You are not a participant of this swap.', null, false));
         }
+        if (swap && swap.status !== 'ACCEPTED') {
+          res.statusCode = 400;
+          return res.end(envelope('A session can be scheduled only for an accepted swap request.', null, false));
+        }
         const hydrated = swap ? hydrateSwap(swap) : null;
         const learnerId = swap ? swap.senderId : user.id;
         const teacherId = swap ? swap.receiverId : 3;
         const newSessionId = state.sessions.reduce((max, s) => Math.max(max, s.id), 100) + 1;
 
         const wallet = state.wallets.find((w) => w.userId === learnerId);
-        if (wallet && wallet.balance > 0) {
+        if (!wallet || wallet.balance < 1) {
+          res.statusCode = 400;
+          return res.end(envelope('Insufficient credits. The learner needs at least 1 free credit to schedule a session.', null, false));
+        }
+        {
           wallet.balance -= 1;
           wallet.escrowBalance += 1;
           state.transactions.unshift({
@@ -1744,6 +1752,10 @@ export function createSupabaseApiHandler(options = {}) {
           return res.end(envelope('Not authorized to modify this session.', null, false));
         }
 
+        if (sess.status !== 'SCHEDULED') {
+          res.statusCode = 400;
+          return res.end(envelope(`Only a scheduled session can be ${action}d. Current status: ${sess.status}.`, null, false));
+        }
         sess.status = action === 'complete' ? 'COMPLETED' : 'CANCELLED';
         if (action === 'complete') {
           sess.completedAt = new Date().toISOString();

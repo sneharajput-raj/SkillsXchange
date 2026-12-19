@@ -1,0 +1,77 @@
+import http from 'node:http';
+import { createSupabaseApiHandler } from '../frontend/supabaseBackend.js';
+delete process.env.VITE_SUPABASE_URL;
+const handler = createSupabaseApiHandler({ sessionSecret: 'test-secret-1234567890' });
+const server = http.createServer((req, res) => { res.setHeader('Content-Type','application/json'); handler(req, res, () => { res.statusCode=404; res.end('{}'); }); });
+await new Promise(r => server.listen(0, r));
+const base = `http://127.0.0.1:${server.address().port}/api/v1`;
+const call = async (method, path, body, token) => {
+  const r = await fetch(base + path, { method, headers: { 'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{}) }, body: body?JSON.stringify(body):undefined });
+  let j = {}; try { j = await r.json(); } catch {}
+  return { s: r.status, j, d: j.data };
+};
+const results = []; let n = 0;
+const T = async (module, name, input, expected, fn) => {
+  n++; const id = 'TC' + String(n).padStart(2,'0');
+  let actual, ok;
+  try { [ok, actual] = await fn(); } catch (e) { ok = false; actual = 'Error: ' + e.message; }
+  results.push({ id, module, name, input, expected, actual, status: ok ? 'Pass' : 'Fail' });
+};
+const em = 'sneha.test@example.com', pw = 'Test@1234';
+let otp, tok, uid;
+await T('Auth','Health check','GET /health','Status 200, API reachable', async()=>{const r=await call('GET','/health');return [r.s===200,`HTTP ${r.s}`]});
+await T('Auth','Register with invalid email','email = "abc"','HTTP 400, error message', async()=>{const r=await call('POST','/auth/register',{fullName:'T',email:'abc',password:pw});return [r.s===400,`HTTP ${r.s}: ${r.j.message}`]});
+await T('Auth','Register with short password','password = "123"','HTTP 400, error message', async()=>{const r=await call('POST','/auth/register',{fullName:'T',email:em,password:'123'});return [r.s===400,`HTTP ${r.s}: ${r.j.message}`]});
+await T('Auth','Register with valid details','Valid name, email, password','HTTP 201, verification code returned', async()=>{const r=await call('POST','/auth/register',{fullName:'Sneha Test',email:em,password:pw});otp=r.d?.mockVerificationCode;return [r.s===201&&/^\d{6}$/.test(otp||''),`HTTP ${r.s}, 6-digit code returned: ${!!otp}`]});
+await T('Auth','Verify email with wrong code','otpCode = "000000"','HTTP 400, invalid code', async()=>{const r=await call('POST','/auth/verify-email',{email:em,otpCode:'000000'});return [r.s===400,`HTTP ${r.s}: ${r.j.message}`]});
+await T('Auth','Verify email with correct code','Code received at registration','HTTP 200, tokens issued, 3 credits given', async()=>{const r=await call('POST','/auth/verify-email',{email:em,otpCode:otp});tok=r.d?.accessToken;uid=r.d?.userId;return [r.s===200&&!!tok,`HTTP ${r.s}: ${r.j.message}`]});
+await T('Auth','Wallet after verification','GET /wallet','Balance 3, escrow 0', async()=>{const r=await call('GET','/wallet',null,tok);return [r.d?.balance===3&&r.d?.escrowBalance===0,`balance=${r.d?.balance}, escrow=${r.d?.escrowBalance}`]});
+await T('Auth','Register with an already verified email','Same email again','HTTP 409, account exists', async()=>{const r=await call('POST','/auth/register',{fullName:'Sneha Test',email:em,password:pw});return [r.s===409,`HTTP ${r.s}: ${r.j.message}`]});
+await T('Auth','Login with wrong password','Wrong password','HTTP 401', async()=>{const r=await call('POST','/auth/login',{email:em,password:'wrong'});return [r.s===401,`HTTP ${r.s}: ${r.j.message}`]});
+await T('Auth','Login with correct credentials','Valid email and password','HTTP 200, access and refresh token', async()=>{const r=await call('POST','/auth/login',{email:em,password:pw});tok=r.d?.accessToken;return [r.s===200&&!!r.d?.refreshToken,`HTTP ${r.s}, tokens returned: ${!!r.d?.refreshToken}`]});
+await T('Auth','Refresh token','Valid refresh token','HTTP 200, new access token', async()=>{const l=await call('POST','/auth/login',{email:em,password:pw});const r=await call('POST','/auth/refresh-token',{refreshToken:l.d.refreshToken});return [r.s===200&&!!r.d?.accessToken,`HTTP ${r.s}`]});
+await T('Security','Protected API without token','GET /wallet, no token','HTTP 401', async()=>{const r=await call('GET','/wallet');return [r.s===401,`HTTP ${r.s}`]});
+await T('Security','Protected API with tampered token','Token with changed text','HTTP 401', async()=>{const r=await call('GET','/wallet',null,tok.slice(0,-3)+'abc');return [r.s===401,`HTTP ${r.s}`]});
+await T('Profile','Get own profile','GET /profiles/me','HTTP 200, profile data', async()=>{const r=await call('GET','/profiles/me',null,tok);return [r.s===200,`HTTP ${r.s}`]});
+await T('Profile','Update profile','headline, city','HTTP 200, fields saved', async()=>{const r=await call('PUT','/profiles/me',{headline:'Dholak player',city:'Bhopal',bio:'Hello'},tok);const g=await call('GET','/profiles/me',null,tok);return [r.s===200&&JSON.stringify(g.d).includes('Dholak player'),`HTTP ${r.s}, headline saved: ${JSON.stringify(g.d).includes('Dholak player')}`]});
+const sk = await call('GET','/skills');
+const skills = sk.d?.content || sk.d || [];
+await T('Skills','View skill catalog','GET /skills','HTTP 200, list of skills', async()=>[sk.s===200&&skills.length>0,`HTTP ${sk.s}, ${skills.length} skills`]);
+await T('Skills','Add a skill to teach','skillId = first skill','HTTP 201', async()=>{const r=await call('POST','/profiles/me/skills/teach',{skillId:skills[0].id,proficiencyLevel:'ADVANCED',experienceMonths:24},tok);return [r.s===201,`HTTP ${r.s}`]});
+await T('Skills','Add same teach skill twice','Same skillId again','HTTP 409', async()=>{const r=await call('POST','/profiles/me/skills/teach',{skillId:skills[0].id},tok);return [r.s===409,`HTTP ${r.s}: ${r.j.message}`]});
+await T('Skills','Add a skill to learn','skillId = second skill','HTTP 201', async()=>{const r=await call('POST','/profiles/me/skills/learn',{skillId:skills[1].id,priority:'HIGH'},tok);return [r.s===201,`HTTP ${r.s}`]});
+await T('Availability','Save availability slots','Monday 18:00-19:00','HTTP 200', async()=>{const r=await call('PUT','/profiles/me/availability',{slots:[{dayOfWeek:'MONDAY',startTime:'18:00:00',endTime:'19:00:00'}]},tok);return [r.s===200,`HTTP ${r.s}`]});
+let matches=[];
+await T('Matching','Get match suggestions','GET /matches','HTTP 200, list sorted by score', async()=>{const r=await call('GET','/matches',null,tok);matches=r.d?.content||r.d||[];const sc=matches.map(m=>m.matchScore??m.score??0);const sorted=sc.every((v,i)=>i===0||sc[i-1]>=v);return [r.s===200&&sorted,`HTTP ${r.s}, ${matches.length} matches, sorted by score: ${sorted}`]});
+// second user
+const em2='peer.test@example.com';
+let r2=await call('POST','/auth/register',{fullName:'Peer Test',email:em2,password:pw});
+let v2=await call('POST','/auth/verify-email',{email:em2,otpCode:r2.d.mockVerificationCode});
+const tok2=v2.d.accessToken, uid2=v2.d.userId;
+let swapId, sessId;
+await T('Swap','Send swap request','receiver = Peer, skill = first skill','HTTP 201, status PENDING, expiry set', async()=>{const r=await call('POST','/swaps',{receiverId:uid2,requestedSkillId:skills[0].id,message:'Hi'},tok);swapId=r.d?.id;return [r.s===201&&r.d?.status==='PENDING'&&!!r.d?.expiresAt,`HTTP ${r.s}, status=${r.d?.status}, expiresAt set: ${!!r.d?.expiresAt}`]});
+await T('Swap','Sender tries to accept own request','Sender accepts','HTTP 403', async()=>{const r=await call('POST',`/swaps/${swapId}/accept`,{},tok);return [r.s===403,`HTTP ${r.s}: ${r.j.message}`]});
+await T('Swap','Receiver accepts request','Receiver accepts','HTTP 200, status ACCEPTED', async()=>{const r=await call('POST',`/swaps/${swapId}/accept`,{},tok2);return [r.s===200&&r.d?.status==='ACCEPTED',`HTTP ${r.s}, status=${r.d?.status}`]});
+await T('Session','Schedule session (credit held)','swapRequestId, date, time','HTTP 201, learner balance 3→2, escrow 1', async()=>{const r=await call('POST','/sessions',{swapRequestId:swapId,scheduledDate:'2026-12-28',startTime:'18:00:00',endTime:'19:00:00',mode:'ONLINE'},tok);sessId=r.d?.id;const w=await call('GET','/wallet',null,tok);return [r.s===201&&w.d.balance===2&&w.d.escrowBalance===1,`HTTP ${r.s}, balance=${w.d?.balance}, escrow=${w.d?.escrowBalance}`]});
+await T('Session','Outsider tries to complete session','Third user completes','HTTP 403', async()=>{const em3='third.test@example.com';const a=await call('POST','/auth/register',{fullName:'Third',email:em3,password:pw});const b=await call('POST','/auth/verify-email',{email:em3,otpCode:a.d.mockVerificationCode});const r=await call('POST',`/sessions/${sessId}/complete`,{},b.d.accessToken);return [r.s===403,`HTTP ${r.s}: ${r.j.message}`]});
+await T('Session','Complete session (credit transfer)','Teacher completes','Learner escrow 0, teacher balance 3→4', async()=>{const r=await call('POST',`/sessions/${sessId}/complete`,{},tok2);const wl=await call('GET','/wallet',null,tok);const wt=await call('GET','/wallet',null,tok2);return [r.s===200&&wl.d.escrowBalance===0&&wt.d.balance===4,`HTTP ${r.s}, learner escrow=${wl.d?.escrowBalance}, teacher balance=${wt.d?.balance}`]});
+await T('Wallet','Transaction history','GET /wallet/transactions','ESCROW_HOLD, SESSION_SPENT visible', async()=>{const r=await call('GET','/wallet/transactions',null,tok);const t=JSON.stringify(r.d);return [r.s===200&&t.includes('ESCROW_HOLD')&&t.includes('SESSION_SPENT'),`HTTP ${r.s}, types found: ${['SIGNUP_BONUS','ESCROW_HOLD','SESSION_SPENT'].filter(x=>t.includes(x)).join(', ')}`]});
+await T('Review','Submit review as participant','rating = 5','HTTP 201, rating saved', async()=>{const r=await call('POST',`/sessions/${sessId}/reviews`,{rating:5,feedback:'Great teacher'},tok);return [r.s===201||r.s===200,`HTTP ${r.s}, rating=${r.d?.rating}`]});
+await T('Review','Rating out of range is limited','rating = 9','Rating stored as 5 (max)', async()=>{const r=await call('POST',`/sessions/${sessId}/reviews`,{rating:9},tok2);return [r.d?.rating===5,`HTTP ${r.s}, stored rating=${r.d?.rating}`]});
+// cancel flow
+let swap2=await call('POST','/swaps',{receiverId:uid2,requestedSkillId:skills[0].id},tok);
+await call('POST',`/swaps/${swap2.d.id}/accept`,{},tok2);
+let s2=await call('POST','/sessions',{swapRequestId:swap2.d.id,scheduledDate:'2026-12-29',startTime:'10:00:00'},tok);
+await T('Session','Cancel session (credit refund)','Learner cancels','Escrow returned to balance', async()=>{const before=(await call('GET','/wallet',null,tok)).d;const r=await call('POST',`/sessions/${s2.d.id}/cancel`,{reason:'Busy'},tok);const after=(await call('GET','/wallet',null,tok)).d;return [r.s===200&&after.escrowBalance===0&&after.balance===before.balance+1,`HTTP ${r.s}, balance ${before.balance}→${after.balance}, escrow ${before.escrowBalance}→${after.escrowBalance}`]});
+await T('Session','Complete an already completed session','Complete same session again','HTTP 4xx, rejected (no extra credit)', async()=>{const b=(await call('GET','/wallet',null,tok2)).d.balance;const r=await call('POST',`/sessions/${sessId}/complete`,{},tok2);const a=(await call('GET','/wallet',null,tok2)).d.balance;return [r.s>=400&&a===b,`HTTP ${r.s}, teacher balance ${b}→${a}`]});
+await T('Session','Schedule with zero credits','Learner with balance 0 schedules','HTTP 4xx, rejected', async()=>{let last;for(let i=0;i<4;i++){const sw=await call('POST','/swaps',{receiverId:uid2,requestedSkillId:skills[0].id},tok);await call('POST',`/swaps/${sw.d.id}/accept`,{},tok2);last=await call('POST','/sessions',{swapRequestId:sw.d.id,scheduledDate:'2026-12-30',startTime:'11:00:00'},tok);}const w=(await call('GET','/wallet',null,tok)).d;return [last.s>=400,`Last request HTTP ${last.s}, balance=${w.balance}, escrow=${w.escrowBalance}`]});
+await T('Report','Report a user','reportedUserId = Peer','HTTP 201, status OPEN', async()=>{const r=await call('POST','/reports',{reportedUserId:uid2,category:'SPAM',description:'Test report'},tok);globalThis.repId=r.d?.id;return [r.s===201&&r.d?.status==='OPEN',`HTTP ${r.s}, status=${r.d?.status}`]});
+await T('Admin','Normal user opens admin API','GET /admin/reports as user','HTTP 403', async()=>{const r=await call('GET','/admin/reports',null,tok);return [r.s===403,`HTTP ${r.s}`]});
+const al=await call('POST','/auth/login',{email:'admin@example.com',password:'Password@123'});const at=al.d?.accessToken;
+await T('Admin','Admin login','admin@example.com','HTTP 200, role ROLE_ADMIN', async()=>[al.s===200&&al.d?.role==='ROLE_ADMIN',`HTTP ${al.s}, role=${al.d?.role}`]);
+await T('Admin','Admin resolves report','resolutionAction = RESOLVE','Status RESOLVED, audit log entry', async()=>{const r=await call('POST',`/admin/reports/${repId}/resolve`,{resolutionAction:'RESOLVE',adminNotes:'Checked'},at);const lg=await call('GET','/admin/audit-logs',null,at);return [r.d?.status==='RESOLVED'&&JSON.stringify(lg.d).includes('REPORT_RESOLVED'),`status=${r.d?.status}, audit entry: ${JSON.stringify(lg.d).includes('REPORT_RESOLVED')}`]});
+await T('Admin','Admin suspends user; user cannot login','active = false for Peer','Login returns HTTP 403', async()=>{await call('PATCH',`/admin/users/${uid2}/status`,{active:false},at);const r=await call('POST','/auth/login',{email:em2,password:pw});return [r.s===403,`HTTP ${r.s}: ${r.j.message}`]});
+await T('Admin','Admin analytics','GET /admin/analytics','HTTP 200', async()=>{const r=await call('GET','/admin/analytics',null,at);return [r.s===200,`HTTP ${r.s}`]});
+const p=results.filter(r=>r.status==='Pass').length;
+console.log(JSON.stringify({results,pass:p,total:results.length},null,1));
+server.close(); process.exit(0);
